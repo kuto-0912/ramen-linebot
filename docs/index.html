@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ラーメン一番亭 LINE Bot デモ</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+      background: #f0f0f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px 0;
+    }
+
+    .page-title {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .page-title span {
+      background: #06c755;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 12px;
+      margin-right: 6px;
+    }
+
+    /* スマホ枠 */
+    .phone {
+      width: 375px;
+      height: 700px;
+      background: white;
+      border-radius: 36px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* LINEヘッダー */
+    .header {
+      background: #06c755;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .header-avatar {
+      width: 40px;
+      height: 40px;
+      background: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .header-info { color: white; }
+    .header-name { font-weight: bold; font-size: 16px; }
+    .header-status { font-size: 11px; opacity: 0.85; }
+
+    /* チャットエリア */
+    .chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 12px;
+      background: #c8e6c9;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* メッセージ */
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .msg-row.user { flex-direction: row-reverse; }
+
+    .bot-avatar {
+      width: 32px;
+      height: 32px;
+      background: #06c755;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .bubble {
+      max-width: 240px;
+      background: white;
+      border-radius: 16px;
+      padding: 10px 14px;
+      font-size: 14px;
+      line-height: 1.6;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+    .bubble.user {
+      background: #06c755;
+      color: white;
+      border-radius: 16px;
+    }
+
+    /* カードUI（Flex Message風） */
+    .card-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      max-width: 300px;
+    }
+    .card-scroll::-webkit-scrollbar { display: none; }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 14px;
+      min-width: 140px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+      flex-shrink: 0;
+    }
+    .card-name { font-weight: bold; font-size: 13px; color: #1a1a1a; }
+    .card-price { color: #c0392b; font-weight: bold; font-size: 12px; margin-top: 4px; }
+    .card-desc { color: #888; font-size: 11px; margin-top: 4px; line-height: 1.4; }
+
+    /* 営業時間カード */
+    .hours-card {
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      max-width: 260px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .hours-header {
+      background: #c0392b;
+      color: white;
+      padding: 10px 14px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    .hours-body { padding: 12px 14px; }
+    .hours-row {
+      display: flex;
+      font-size: 12px;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .hours-label { color: #888; min-width: 48px; }
+    .hours-val { color: #1a1a1a; line-height: 1.4; }
+    .hours-divider { border: none; border-top: 1px solid #eee; margin: 8px 0; }
+    .hours-contact { font-size: 11px; color: #555; line-height: 1.7; }
+
+    /* 予約確認カード */
+    .reserve-card {
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      max-width: 240px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .reserve-header {
+      background: #27ae60;
+      color: white;
+      padding: 10px 14px;
+      font-weight: bold;
+      font-size: 13px;
+    }
+    .reserve-body { padding: 12px 14px; }
+    .reserve-row {
+      display: flex;
+      font-size: 12px;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .reserve-label { color: #888; min-width: 32px; }
+    .reserve-note { font-size: 10px; color: #aaa; margin-top: 6px; }
+
+    /* Quick Reply */
+    .quick-reply-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-width: 300px;
+    }
+    .qr-btn {
+      background: white;
+      border: 1.5px solid #06c755;
+      color: #06c755;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .qr-btn:hover { background: #06c755; color: white; }
+
+    /* 入力エリア */
+    .input-area {
+      background: #f5f5f5;
+      border-top: 1px solid #ddd;
+      padding: 10px 12px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .input-area input {
+      flex: 1;
+      border: 1px solid #ddd;
+      border-radius: 20px;
+      padding: 8px 14px;
+      font-size: 14px;
+      outline: none;
+      background: white;
+    }
+    .input-area input:focus { border-color: #06c755; }
+    .send-btn {
+      background: #06c755;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .demo-badge {
+      font-size: 12px;
+      color: #999;
+      text-align: center;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<p class="page-title"><span>DEMO</span> LINE Bot インタラクティブデモ</p>
+
+<div class="phone">
+  <div class="header">
+    <div class="header-avatar">🍜</div>
+    <div class="header-info">
+      <div class="header-name">ラーメン 一番亭</div>
+      <div class="header-status">公式アカウント</div>
+    </div>
+  </div>
+
+  <div class="chat" id="chat"></div>
+
+  <div class="input-area">
+    <input type="text" id="input" placeholder="メッセージを入力..." onkeydown="if(event.key==='Enter')send()">
+    <button class="send-btn" onclick="send()">➤</button>
+  </div>
+</div>
+
+<p class="demo-badge">※ このページはポートフォリオ用のデモです</p>
+
+<script>
+const MENU = [
+  { name: "醤油ラーメン", price: 850, desc: "昔ながらの澄んだスープ" },
+  { name: "味噌ラーメン", price: 950, desc: "濃厚な北海道味噌ベース" },
+  { name: "豚骨ラーメン", price: 900, desc: "こってり白濁スープ。替え玉あり" },
+  { name: "塩ラーメン", price: 880, desc: "鶏白湯ベースの上品な塩味" },
+  { name: "チャーシュー麺", price: 1150, desc: "+300円でチャーシュー増し" },
+  { name: "餃子（6個）", price: 480, desc: "手作り。ニンニク選べます" },
+  { name: "チャーハン（小）", price: 350, desc: "ラーメンとのセットに" },
+  { name: "生ビール", price: 580, desc: "" },
+];
+
+let reserveStep = null;
+let reserveDate = null;
+
+function scrollBottom() {
+  const chat = document.getElementById('chat');
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function addUserMsg(text) {
+  const chat = document.getElementById('chat');
+  const row = document.createElement('div');
+  row.className = 'msg-row user';
+  row.innerHTML = `<div class="bubble user">${text}</div>`;
+  chat.appendChild(row);
+  scrollBottom();
+}
+
+function addBotMsg(html) {
+  const chat = document.getElementById('chat');
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.innerHTML = `<div class="bot-avatar">🍜</div><div>${html}</div>`;
+  chat.appendChild(row);
+  scrollBottom();
+}
+
+function quickReply(labels, values) {
+  const btns = labels.map((l, i) =>
+    `<button class="qr-btn" onclick="handleQR('${values[i]}')">${l}</button>`
+  ).join('');
+  return `<div class="quick-reply-wrap">${btns}</div>`;
+}
+
+function handleQR(val) {
+  addUserMsg(val);
+  setTimeout(() => processInput(val), 300);
+}
+
+function menuCards() {
+  const cards = MENU.map(item => `
+    <div class="card">
+      <div class="card-name">${item.name}</div>
+      <div class="card-price">¥${item.price.toLocaleString()}（税込）</div>
+      ${item.desc ? `<div class="card-desc">${item.desc}</div>` : ''}
+    </div>
+  `).join('');
+  return `<div class="card-scroll">${cards}</div>`;
+}
+
+function hoursCard() {
+  return `
+    <div class="hours-card">
+      <div class="hours-header">🕐 営業時間</div>
+      <div class="hours-body">
+        <div class="hours-row"><span class="hours-label">平日</span><span class="hours-val">11:00〜22:00<br>ラストオーダー 21:30</span></div>
+        <div class="hours-row"><span class="hours-label">土日祝</span><span class="hours-val">10:30〜22:00<br>ラストオーダー 21:30</span></div>
+        <div class="hours-row"><span class="hours-label">定休日</span><span class="hours-val">毎週火曜日</span></div>
+        <hr class="hours-divider">
+        <div class="hours-contact">📞 03-1234-5678<br>📍 東京都渋谷区〇〇町1-2-3</div>
+      </div>
+    </div>`;
+}
+
+function reserveCard(date, count) {
+  return `
+    <div class="reserve-card">
+      <div class="reserve-header">🎉 仮予約を受け付けました</div>
+      <div class="reserve-body">
+        <div class="reserve-row"><span class="reserve-label">日時</span><span>${date}</span></div>
+        <div class="reserve-row"><span class="reserve-label">人数</span><span>${count}名様</span></div>
+        <div class="reserve-note">後ほどお電話にて確認いたします<br>※このデモはモックです</div>
+      </div>
+    </div>`;
+}
+
+function processInput(text) {
+  const t = text.trim();
+
+  // 予約フロー中
+  if (reserveStep === 'date') {
+    reserveDate = t;
+    reserveStep = 'count';
+    addBotMsg(
+      `<div class="bubble">✅ 日時：${t}<br><br>何名様でお越しですか？</div>` +
+      quickReply(['1名','2名','3名','4名','5名','6名'], ['1名','2名','3名','4名','5名','6名'])
+    );
+    return;
+  }
+  if (reserveStep === 'count') {
+    const m = t.match(/\d+/);
+    const n = m ? parseInt(m[0]) : null;
+    if (!n || n < 1 || n > 8) {
+      addBotMsg(`<div class="bubble">⚠️ 1〜8の人数を選んでください</div>` +
+        quickReply(['1名','2名','3名','4名','5名','6名'], ['1名','2名','3名','4名','5名','6名']));
+      return;
+    }
+    reserveStep = null;
+    addBotMsg(reserveCard(reserveDate, n));
+    return;
+  }
+
+  // キーワード判定
+  if (/メニュー|ラーメン|料理|何がある/.test(t)) {
+    addBotMsg(menuCards());
+    return;
+  }
+  if (/営業時間|何時|定休|休み/.test(t)) {
+    addBotMsg(hoursCard());
+    return;
+  }
+  if (/予約|席|よやく/.test(t)) {
+    reserveStep = 'date';
+    addBotMsg(`<div class="bubble">📅 ご予約を承ります！<br><br>ご希望の日時を教えてください。<br><br>例：6月1日 19時</div>`);
+    return;
+  }
+
+  // デフォルト
+  addBotMsg(
+    `<div class="bubble">こんにちは！ラーメン 一番亭です🍜<br>下のボタンからお選びください👇</div>` +
+    quickReply(['🍜 メニュー','🕐 営業時間','📅 予約する'], ['メニュー','営業時間','予約'])
+  );
+}
+
+function send() {
+  const input = document.getElementById('input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  addUserMsg(text);
+  setTimeout(() => processInput(text), 400);
+}
+
+// 起動時のウェルカムメッセージ
+setTimeout(() => {
+  addBotMsg(
+    `<div class="bubble">こんにちは！ラーメン 一番亭です🍜<br>下のボタンからお選びください👇</div>` +
+    quickReply(['🍜 メニュー','🕐 営業時間','📅 予約する'], ['メニュー','営業時間','予約'])
+  );
+}, 500);
+</script>
+</body>
+</html>
