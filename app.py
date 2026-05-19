@@ -10,12 +10,15 @@ from linebot.v3.messaging import (
     MessagingApi,
     ReplyMessageRequest,
     TextMessage,
+    QuickReply,
+    QuickReplyItem,
+    MessageAction,
 )
 from linebot.v3.webhooks import MessageEvent, TextMessageContent
 
 from handlers.menu import build_menu_message
 from handlers.hours import build_hours_message
-from handlers.reservation import handle_reservation
+from handlers.reservation import handle_reservation, _pending
 
 load_dotenv()
 
@@ -40,6 +43,14 @@ def classify(text: str) -> str:
     return "unknown"
 
 
+def _main_menu_quick_reply() -> QuickReply:
+    return QuickReply(items=[
+        QuickReplyItem(action=MessageAction(label="🍜 メニュー", text="メニュー")),
+        QuickReplyItem(action=MessageAction(label="🕐 営業時間", text="営業時間")),
+        QuickReplyItem(action=MessageAction(label="📅 予約する", text="予約")),
+    ])
+
+
 @app.route("/callback", methods=["POST"])
 def callback():
     signature = request.headers.get("X-Line-Signature", "")
@@ -60,31 +71,26 @@ def handle_message(event: MessageEvent):
     intent = classify(text)
 
     if intent == "menu":
-        reply_text = build_menu_message()
+        reply = build_menu_message()
     elif intent == "hours":
-        reply_text = build_hours_message()
-    elif intent == "reservation":
-        reply_text = handle_reservation(user_id, text)
+        reply = build_hours_message()
+    elif intent == "reservation" or user_id in _pending:
+        reply = handle_reservation(user_id, text)
     else:
-        # 予約フロー中かどうかチェック
-        from handlers.reservation import _pending
-        if user_id in _pending:
-            reply_text = handle_reservation(user_id, text)
-        else:
-            reply_text = (
-                "こんにちは！ラーメン 一番亭のLINE Botです🍜\n\n"
-                "以下のキーワードでお答えできます：\n"
-                "・「メニュー」→ メニュー一覧\n"
-                "・「営業時間」→ 営業時間・定休日\n"
-                "・「予約」→ 席のご予約"
-            )
+        reply = TextMessage(
+            text=(
+                "こんにちは！ラーメン 一番亭です🍜\n"
+                "下のボタンからお選びください👇"
+            ),
+            quick_reply=_main_menu_quick_reply(),
+        )
 
     with ApiClient(configuration) as api_client:
         line_bot_api = MessagingApi(api_client)
         line_bot_api.reply_message_with_http_info(
             ReplyMessageRequest(
                 reply_token=event.reply_token,
-                messages=[TextMessage(text=reply_text)],
+                messages=[reply],
             )
         )
 
