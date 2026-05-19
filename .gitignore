@@ -1,0 +1,18 @@
+# 環境変数ファイル（APIキーが入るので絶対にGitHubに上げない）
+.env
+
+# Pythonのキャッシュファイル
+__pycache__/
+*.pyc
+*.pyo
+
+# 仮想環境フォルダ
+venv/
+.venv/
+
+# macOSのゴミファイル
+.DS_Store
+
+# IDEの設定ファイル
+.vscode/
+.idea/
